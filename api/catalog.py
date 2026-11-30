@@ -54,6 +54,8 @@ def render_catalog(city,live=True):
     if city!='danang' and source!='sheets':
         from regional_photo_assets import attach_assets
         snapshot['places']=attach_assets(snapshot.get('places',[]),city)
+    from dining_enrichment import attach_published_photos
+    attach_published_photos(snapshot,{},city)
     snapshot['source_mode']='connected' if source=='sheets' else 'snapshot'
     snapshot['places']=[publish_place(p) for p in snapshot.get('places',[]) if p.get('category') in ('마사지','네일','이발관','맛집','카페') and place_is_ready(p)]
     from business_edits import load_business_edits

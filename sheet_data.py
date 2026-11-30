@@ -306,7 +306,8 @@ def read_workbook(client, include_places=True, city='danang'):
         raise ValueError('Unknown city')
     name=CITY_NAMES[city]
     book=client.open_by_key(WORKBOOK)
-    available={sheet.title for sheet in book.worksheets()}
+    worksheets={sheet.title:sheet for sheet in book.worksheets()}
+    available=set(worksheets)
     def choose(*names):
         return next((title for title in names if title in available),None)
     mapping={
@@ -343,7 +344,8 @@ def read_workbook(client, include_places=True, city='danang'):
                 for index,row in enumerate(block.get('rowMetadata',[]),block.get('startRow',0)):
                     if row.get('hiddenByUser') or row.get('hiddenByFilter'):
                         hidden_rows.setdefault(title,set()).add(index)
-    batches=book.values_batch_get(["'"+title.replace("'","''")+"'!A1:CH" for _,title in present])['valueRanges']
+    from gspread.utils import rowcol_to_a1
+    batches=book.values_batch_get(["'"+title.replace("'","''")+"'!A1:"+rowcol_to_a1(worksheets[title].row_count,worksheets[title].col_count) for _,title in present])['valueRanges']
     tables={key:[] for key in [*CATEGORIES,'가격메뉴','업체리뷰 근거',*mapping]}
     for (key,title),batch in zip(present,batches,strict=True):
         headers,*rows=batch.get('values') or [[]]
