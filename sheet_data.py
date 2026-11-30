@@ -381,4 +381,8 @@ def read_workbook(client, include_places=True, city='danang'):
                 if candidates:
                     r=max(candidates,key=lambda row:row['확인일'])
                     result['exchange_locations'].append({'location':label,'currency':currency,'posts':1,'mean_vnd':amount(r['최근 확인 VND']),'basis':'latest_known','source_date':r['확인일'],'source_url':r['출처 링크'],'from':r['확인일'],'to':r['확인일']})
+    from dining_enrichment import apply as apply_dining_enrichment
+    apply_dining_enrichment(result,tables,city)
+    from exchange_rates import apply as apply_exchange_rates
+    apply_exchange_rates(result,tables.get('환전수집',[]),tables.get('환전최근확인',[]),city)
     return result

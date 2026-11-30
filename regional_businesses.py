@@ -44,4 +44,8 @@ def build_regional_places(tables,city):
    image=url(r.get('메인이미지 원본 URL')) if approved else ''
    region=clean(r.get('지역'));menu=public_text(r.get('대표메뉴·구글 주요언급')or r.get('코스·메뉴'));services=public_text(r.get('업체특징·선택 포인트')or r.get('시설·서비스'))
    places.append({'id':'sheet-'+hashlib.sha256((city+':'+tab+':'+source).encode()).hexdigest()[:20],'sourceId':source,'city':city,'name':name,'short':name,'category':category,'type':'dining'if tab in ('맛집','카페')else'spa','loc':region,'region':region,'address':clean(r.get('주소')),'map':map_url,'booking':kakao or reservation or website,'kakao':kakao,'reservation':reservation,'website':website,'rating':rating if rating and 0<rating<=5 else None,'reviews':int(reviews)if reviews and reviews>0 else None,'ratingBasis':'공개 디렉터리 기준'if rating or reviews else '','ratingSource':url(r.get('평점·리뷰 수 출처 URL')),'hours':clean(r.get('영업시간')),'phone':clean(r.get('전화')),'pickup':public_text(r.get('픽업·드롭')),'services':services,'menuSummary':menu,'cuisine':public_text(r.get('음식국가·종류')),'foodCardLines':list(dict.fromkeys(v for v in (menu,services)if v)),'tags':[category],'featureTags':[],'menus':menus,'priceValue':None,'price':'','priceBasis':'','image':image,'imageSource':url(r.get('이미지 출처 URL'))if image else'','reviewEvidence':[],'badge':category,'date':date})
+ from food_details import build_food_info
+ index={(CATEGORIES[t],clean(r.get('업체ID'))):r for t in ('맛집','카페')for r in tables.get(t,[])}
+ for place in places:
+  if place['category'] in ('맛집','카페'):place.update(build_food_info(index[(place['category'],place['sourceId'])]))
  return places,{'excluded':excluded,'linkIssues':issues}
