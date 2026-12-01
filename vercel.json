@@ -37,6 +37,15 @@
   ],
   "headers": [
     {
+      "source": "/assets/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
       "source": "/(.*)",
       "headers": [
         {
@@ -60,10 +69,14 @@
   ],
   "functions": {
     "api/catalog.py": {
-      "includeFiles": "{destination_landing.py,catalog-template.html,city-data/*.json,assets/branding/*-qr.png,assets/regional-photos/manifest.json}"
+      "includeFiles": "{destination_landing.py,catalog-template.html,city-data/*.json,assets/branding/*-qr.png,assets/regional-photos/manifest.json,assets/dining-photos/*.json}"
     },
     "api/article-generate.py": {
       "maxDuration": 300
+    },
+    "api/catalog-refresh.py": {
+      "maxDuration": 60,
+      "includeFiles": "{api/catalog.py,catalog-template.html,city-data/*.json,assets/branding/*-qr.png,assets/regional-photos/manifest.json,assets/dining-photos/*.json}"
     }
   }
 }

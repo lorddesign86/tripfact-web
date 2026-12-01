@@ -17,8 +17,8 @@ def load(city):
  except Exception:pass
  return data
 
-def apply(document,city,article=False):
- d=load(city)
+def apply(document,city,article=False,settings=None):
+ d=settings if settings is not None else load(city)
  # Article-specific title, description and cover remain authoritative.
  if not article:
   document=re.sub(r'<title>.*?</title>','<title>'+escape(d['title'])+'</title>',document,count=1,flags=re.S)

@@ -35,7 +35,7 @@ def resolve_city(path):
     if value in ('','api/catalog','api/destinations'):return 'danang'
     return next((code for code,name in CITY_NAMES.items() if value in (code,name)),None)
 
-def render_catalog(city,live=True):
+def render_catalog_uncached(city,live=True,offline=False):
     html=TEMPLATE.read_text(encoding='utf-8')
     schedules=ROOT/'festival-schedules.json'
     a,b='/* FESTIVAL_SCHEDULES_START */','/* FESTIVAL_SCHEDULES_END */'
@@ -59,7 +59,7 @@ def render_catalog(city,live=True):
     snapshot['source_mode']='connected' if source=='sheets' else 'snapshot'
     snapshot['places']=[publish_place(p) for p in snapshot.get('places',[]) if p.get('category') in ('마사지','네일','이발관','맛집','카페') and place_is_ready(p)]
     from business_edits import load_business_edits
-    snapshot['places']=load_business_edits(snapshot['places'],city)
+    if not offline:snapshot['places']=load_business_edits(snapshot['places'],city)
     from photo_gallery import ensure_main_photos
     ensure_main_photos(snapshot['places'])
     snapshot['hiddenPlaces']=[p for p in snapshot['places'] if p.get('adminHidden') is True or p.get('category')in (p.get('hiddenCategories')or[])]
@@ -77,8 +77,29 @@ def render_catalog(city,live=True):
     html=home_metadata(html,city=city)
     if city!='danang':html=html.replace('다낭 여행자를',CITY_NAMES[city]+' 여행자를').replace('지금 여행중 · 다낭','지금 여행중 · '+CITY_NAMES[city]).replace('/다낭"','/'+CITY_NAMES[city]+'"')
     from seo_settings import apply
-    html=apply(html,city)
+    html=apply(html,city,settings=offline_seo(city) if offline else None)
     return html,source,status
+
+def offline_seo(city):
+    from seo_settings import defaults
+    data=defaults(city)
+    try:
+        settings=json.loads((ROOT/'city-data/seo-settings.json').read_text(encoding='utf8')).get(city,{})
+        data.update({k:v for k,v in settings.items()if k in data})
+    except (OSError,ValueError):pass
+    if data.get('og_image')in ('','__DEFAULT__'):
+        from article_service import public_origin
+        data['og_image']=public_origin()+'/assets/branding/'+city+'-og.png'
+    return data
+
+def render_catalog(city,live=True):
+    if live:
+        from catalog_cache import cached
+        html=cached(city)
+        if html:return html,'prepared-cache','connected'
+    # Even a first visitor or database outage gets a complete saved page immediately.
+    # Only the authenticated scheduled refresh endpoint may query Sheets.
+    return render_catalog_uncached(city,live=False,offline=True)
 
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -94,7 +115,7 @@ class handler(BaseHTTPRequestHandler):
         payload=html.encode('utf-8')
         self.send_response(200)
         self.send_header('Content-Type','text/html; charset=utf-8')
-        self.send_header('Cache-Control','public, s-maxage=300, stale-while-revalidate=300')
+        self.send_header('Cache-Control','public, s-maxage=30, stale-while-revalidate=60')
         self.send_header('X-Tripfact-City',city)
         self.send_header('X-Tripfact-Data-Source',source)
         self.send_header('X-Tripfact-Sheet-Status',status)
